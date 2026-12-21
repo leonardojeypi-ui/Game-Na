@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080912">
+  <meta name="description" content="Tap to fly in Clout Flap, the neon arcade game.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <title>Clout Flap — Tap to fly</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #080912;
+      color: #f6f7ff;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse at 50% 4%, rgb(139 92 246 / 17%), transparent 42rem),
+        radial-gradient(ellipse at 88% 82%, rgb(0 229 255 / 8%), transparent 34rem),
+        #080912;
+    }
+
+    main {
+      display: grid;
+      min-height: 100vh;
+      place-items: center;
+      padding: 32px 18px;
+    }
+
+    .layout {
+      display: grid;
+      width: min(100%, 950px);
+      grid-template-columns: minmax(0, 1fr) minmax(270px, 360px);
+      align-items: center;
+      gap: clamp(32px, 7vw, 88px);
+    }
+
+    .intro { padding: 20px 0; }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 20px;
+      color: #c8ff00;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.17em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 14px currentColor;
+      content: "";
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(3.2rem, 8vw, 6.4rem);
+      font-weight: 950;
+      letter-spacing: -0.085em;
+      line-height: 0.88;
+    }
+
+    h1 span {
+      display: block;
+      color: #c8ff00;
+      text-shadow: 0 0 32px rgb(200 255 0 / 23%);
+    }
+
+    .tagline {
+      max-width: 370px;
+      margin: 26px 0 28px;
+      color: #a9b0d3;
+      font-size: 1.05rem;
+      line-height: 1.65;
+    }
+
+    .instructions {
+      display: grid;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      color: #d7daf0;
+      font-size: 0.9rem;
+      list-style: none;
+    }
+
+    .instructions li {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    kbd {
+      display: inline-grid;
+      min-width: 38px;
+      height: 32px;
+      place-items: center;
+      border: 1px solid #343957;
+      border-radius: 9px;
+      background: #151830;
+      color: #f6f7ff;
+      font: inherit;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .game-shell {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgb(139 92 246 / 50%);
+      border-radius: 24px;
+      background: #0e1022;
+      box-shadow: 0 26px 90px rgb(0 0 0 / 55%), 0 0 42px rgb(139 92 246 / 12%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 420 / 680;
+      touch-action: manipulation;
+    }
+
+    .game-hud {
+      position: absolute;
+      inset: 18px 18px auto;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .score-card {
+      min-width: 82px;
+      padding: 8px 13px;
+      border: 1px solid rgb(255 255 255 / 12%);
+      border-radius: 12px;
+      background: rgb(8 9 18 / 68%);
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+
+    .score-card span {
+      display: block;
+      color: #a9b0d3;
+      font-size: 0.58rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+    }
+
+    .score-card strong {
+      display: block;
+      margin-top: 1px;
+      font-size: 1.2rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: linear-gradient(180deg, rgb(8 9 18 / 10%), rgb(8 9 18 / 59%));
+      text-align: center;
+    }
+
+    .overlay[hidden] { display: none; }
+
+    .overlay-content {
+      width: min(100%, 260px);
+      padding: 25px 20px 21px;
+      border: 1px solid rgb(255 255 255 / 13%);
+      border-radius: 20px;
+      background: rgb(14 16 34 / 88%);
+      box-shadow: 0 14px 48px rgb(0 0 0 / 35%);
+      backdrop-filter: blur(12px);
+    }
+
+    .overlay h2 {
+      margin: 0 0 8px;
+      font-size: 1.5rem;
+      letter-spacing: -0.04em;
+    }
+
+    .overlay p {
+      margin: 0 0 18px;
+      color: #a9b0d3;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    button {
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      background: #c8ff00;
+      color: #10120b;
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 900;
+      transition: transform 140ms ease, filter 140ms ease;
+    }
+
+    button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    button:active { transform: translateY(1px); }
+    button:focus-visible { outline: 3px solid #00e5ff; outline-offset: 3px; }
+
+    .credit {
+      margin: 15px 0 0;
+      color: #6b7399;
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 700px) {
+      main { padding: 22px 18px 28px; }
+      .layout {
+        width: min(100%, 390px);
+        grid-template-columns: 1fr;
+        gap: 20px;
+      }
+      .intro { padding: 4px 2px 0; }
+      .eyebrow { margin-bottom: 12px; }
+      h1 { font-size: clamp(3rem, 14vw, 4.1rem); }
+      .tagline { margin: 15px 0 0; font-size: 0.94rem; }
+      .instructions { display: none; }
+      .game-shell { width: min(100%, 340px); justify-self: center; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="layout">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">One more run?</p>
+        <h1 id="page-title">CLOUT<span>FLAP</span></h1>
+        <p class="tagline">Tap to fly. Thread the neon gates. Beat your best. How much clout can you collect?</p>
+        <ul class="instructions" aria-label="How to play">
+          <li><kbd>SPACE</kbd> or <kbd>↑</kbd> to flap</li>
+          <li><kbd>CLICK</kbd> or tap anywhere in the game</li>
+        </ul>
+      </section>
+
+      <section aria-label="Clout Flap game">
+        <div class="game-shell">
+          <canvas id="game" aria-label="A bird flying through neon gates. Tap, click, or press Space to play." role="img"></canvas>
+          <div class="game-hud" aria-live="polite">
+            <div class="score-card"><span>SCORE</span><strong id="score">0</strong></div>
+            <div class="score-card"><span>BEST</span><strong id="best">0</strong></div>
+          </div>
+          <div class="overlay" id="overlay">
+            <div class="overlay-content">
+              <h2 id="overlay-title">Ready to fly?</h2>
+              <p id="overlay-copy">Tap, click, or press Space to start your run.</p>
+              <button id="start-button" type="button">START RUN</button>
+            </div>
+          </div>
+        </div>
+        <p class="credit">A tiny arcade game by Clout Flap</p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.querySelector("#game");
+      const context = canvas.getContext("2d");
+      const scoreLabel = document.querySelector("#score");
+      const bestLabel = document.querySelector("#best");
+      const overlay = document.querySelector("#overlay");
+      const overlayTitle = document.querySelector("#overlay-title");
+      const overlayCopy = document.querySelector("#overlay-copy");
+      const startButton = document.querySelector("#start-button");
+      const width = 420;
+      const height = 680;
+      const bird = { x: 112, y: 290, velocity: 0, radius: 17 };
+      const gates = [];
+      const stars = Array.from({ length: 48 }, (_, index) => ({
+        x: (index * 97 + 31) % width,
+        y: (index * 151 + 47) % height,
+        radius: (index % 3) * 0.45 + 0.6,
+        alpha: (index % 4) * 0.12 + 0.22
+      }));
+      const groundHeight = 42;
+      const gapHeight = 174;
+      let state = "ready";
+      let score = 0;
+      let best = Number(localStorage.getItem("clout-flap-best") || 0);
+      let elapsed = 0;
+      let lastTime = 0;
+      let animationFrame = 0;
+      let displayWidth = 0;
+      let displayHeight = 0;
+
+      bestLabel.textContent = String(best);
+
+      function resizeCanvas() {
+        const bounds = canvas.getBoundingClientRect();
+        const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        displayWidth = bounds.width;
+        displayHeight = bounds.height;
+        canvas.width = Math.round(displayWidth * pixelRatio);
+        canvas.height = Math.round(displayHeight * pixelRatio);
+        context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
+        draw();
+      }
+
+      function startGame() {
+        score = 0;
+        elapsed = 0;
+        bird.y = height * 0.44;
+        bird.velocity = -390;
+        gates.length = 0;
+        gates.push({ x: width + 76, center: 260 + Math.random() * 150, scored: false });
+        scoreLabel.textContent = "0";
+        state = "playing";
+        overlay.hidden = true;
+        lastTime = performance.now();
+        cancelAnimationFrame(animationFrame);
+        animationFrame = requestAnimationFrame(tick);
+      }
+
+      function flap() {
+        if (state !== "playing") {
+          startGame();
+          return;
+        }
+        bird.velocity = -390;
+      }
+
+      function finishGame() {
+        if (state !== "playing") return;
+        state = "over";
+        if (score > best) {
+          best = score;
+          localStorage.setItem("clout-flap-best", String(best));
+          bestLabel.textContent = String(best);
+        }
+        overlayTitle.textContent = "Run over!";
+        overlayCopy.textContent = `You scored ${score}. Ready to beat it?`;
+        startButton.textContent = "PLAY AGAIN";
+        overlay.hidden = false;
+        draw();
+      }
+
+      function tick(now) {
+        const delta = Math.min((now - lastTime) / 1000, 0.034);
+        lastTime = now;
+        elapsed += delta;
+        update(delta);
+        draw();
+        if (state === "playing") animationFrame = requestAnimationFrame(tick);
+      }
+
+      function update(delta) {
+        bird.velocity += 1500 * delta;
+        bird.y += bird.velocity * delta;
+
+        if (elapsed > 1.45 && (gates.length === 0 || gates[gates.length - 1].x < width - 210)) {
+          const previousCenter = gates.length ? gates[gates.length - 1].center : height * 0.48;
+          const center = Math.max(130, Math.min(height - groundHeight - 130, previousCenter + (Math.random() - 0.5) * 190));
+          gates.push({ x: width + 24, center, scored: false });
+        }
+
+        for (const gate of gates) {
+          gate.x -= 180 * delta;
+          if (!gate.scored && gate.x + 68 < bird.x) {
+            gate.scored = true;
+            score += 1;
+            scoreLabel.textContent = String(score);
+          }
+          const birdInGateX = bird.x + bird.radius > gate.x && bird.x - bird.radius < gate.x + 68;
+          const openingTop = gate.center - gapHeight / 2;
+          const openingBottom = gate.center + gapHeight / 2;
+          if (birdInGateX && (bird.y - bird.radius < openingTop || bird.y + bird.radius > openingBottom)) {
+            finishGame();
+            return;
+          }
+        }
+
+        while (gates.length && gates[0].x < -82) gates.shift();
+        if (bird.y - bird.radius < 0 || bird.y + bird.radius > height - groundHeight) finishGame();
+      }
+
+      function roundedRect(x, y, rectWidth, rectHeight, radius) {
+        context.beginPath();
+        context.roundRect(x, y, rectWidth, rectHeight, radius);
+        context.fill();
+      }
+
+      function draw() {
+        const background = context.createLinearGradient(0, 0, 0, height);
+        background.addColorStop(0, "#11132b");
+        background.addColorStop(1, "#080912");
+        context.fillStyle = background;
+        context.fillRect(0, 0, width, height);
+
+        for (const star of stars) {
+          context.globalAlpha = star.alpha;
+          context.fillStyle = "#d9e3ff";
+          context.beginPath();
+          context.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+          context.fill();
+        }
+        context.globalAlpha = 1;
+
+        context.fillStyle = "rgb(0 229 255 / 7%)";
+        context.beginPath();
+        context.ellipse(310, 168, 130, 86, 0, 0, Math.PI * 2);
+        context.fill();
+
+        for (const gate of gates) drawGate(gate);
+        drawGround();
+        drawBird();
+      }
+
+      function drawGate(gate) {
+        const openingTop = gate.center - gapHeight / 2;
+        const openingBottom = gate.center + gapHeight / 2;
+        const gradient = context.createLinearGradient(gate.x, 0, gate.x + 68, 0);
+        gradient.addColorStop(0, "#526900");
+        gradient.addColorStop(0.45, "#c8ff00");
+        gradient.addColorStop(1, "#769800");
+        context.shadowBlur = 18;
+        context.shadowColor = "rgb(200 255 0 / 30%)";
+        context.fillStyle = gradient;
+        roundedRect(gate.x, -12, 68, openingTop + 12, 12);
+        roundedRect(gate.x, openingBottom, 68, height - groundHeight - openingBottom + 14, 12);
+        context.shadowBlur = 0;
+        context.fillStyle = "#d8ff68";
+        roundedRect(gate.x - 6, openingTop - 15, 80, 15, 6);
+        roundedRect(gate.x - 6, openingBottom, 80, 15, 6);
+        context.fillStyle = "rgb(255 255 255 / 19%)";
+        context.fillRect(gate.x + 12, 0, 4, openingTop - 17);
+        context.fillRect(gate.x + 12, openingBottom + 17, 4, height - groundHeight - openingBottom);
+      }
+
+      function drawBird() {
+        context.save();
+        context.translate(bird.x, bird.y);
+        context.rotate(Math.max(-0.45, Math.min(0.68, bird.velocity / 850)));
+        context.shadowColor = "rgb(0 229 255 / 70%)";
+        context.shadowBlur = 20;
+        context.fillStyle = "#00e5ff";
+        context.beginPath();
+        context.ellipse(0, 0, 21, 17, 0, 0, Math.PI * 2);
+        context.fill();
+        context.shadowBlur = 0;
+        context.fillStyle = "#dfffff";
+        context.beginPath();
+        context.ellipse(6, -6, 8, 9, 0, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#101326";
+        context.beginPath();
+        context.arc(9, -5, 3, 0, Math.PI * 2);
+        context.fill();
+        context.fillStyle = "#ff2e93";
+        context.beginPath();
+        context.moveTo(18, 1);
+        context.lineTo(31, 5);
+        context.lineTo(18, 9);
+        context.closePath();
+        context.fill();
+        context.fillStyle = "rgb(255 255 255 / 35%)";
+        context.beginPath();
+        context.ellipse(-5, 5, 7, 4, -0.3, 0, Math.PI * 2);
+        context.fill();
+        context.restore();
+      }
+
+      function drawGround() {
+        context.fillStyle = "#151830";
+        context.fillRect(0, height - groundHeight, width, groundHeight);
+        context.fillStyle = "#8b5cf6";
+        context.fillRect(0, height - groundHeight, width, 3);
+        context.globalAlpha = 0.2;
+        context.fillStyle = "#c8ff00";
+        for (let x = 8; x < width; x += 38) {
+          context.fillRect(x, height - 23, 18, 3);
+        }
+        context.globalAlpha = 1;
+      }
+
+      canvas.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        flap();
+      });
+      startButton.addEventListener("click", startGame);
+      overlay.addEventListener("pointerdown", (event) => {
+        if (event.target === overlay) flap();
+      });
+      window.addEventListener("keydown", (event) => {
+        if (event.code === "Space" || event.code === "ArrowUp") {
+          event.preventDefault();
+          if (event.repeat) return;
+          flap();
+        }
+      });
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+    })();
+  </script>
+</body>
+</html>
