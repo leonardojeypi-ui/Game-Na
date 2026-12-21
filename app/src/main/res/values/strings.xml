@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Clout Flap</string>
+    <string name="auth_subtitle">Tap to fly, unlock colorful skins, and climb the leaderboard with friends.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="nav_play">Play</string>
+    <string name="nav_ranks">Ranks</string>
+    <string name="nav_skins">Skins</string>
+    <string name="nav_live">Live</string>
+    <string name="action_share">Share</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_equip">Equip</string>
+    <string name="action_equipped">Equipped</string>
+    <string name="ar_mode_label">AR</string>
+    <string name="stream_overlay_label">LIVE</string>
+    <string name="daily_mode_label">DAILY</string>
+    <string name="classic_mode_label">CLASSIC</string>
+    <string name="camera_permission_title">Unlock AR Passthrough</string>
+    <string name="camera_permission_desc">Allow camera access so your meme avatar flies through your real room or powers your creator reaction cam.</string>
+    <string name="camera_permission_button">Enable Camera</string>
+    <string name="error_load_leaderboard">Could not load leaderboard right now.</string>
+    <string name="error_save_score">Score saved locally. Cloud sync will retry next run.</string>
+    <string name="empty_leaderboard_title">No scores yet</string>
+    <string name="empty_leaderboard_desc">Be the first player to drop a run on this board today!</string>
+</resources>

@@ -1,0 +1,90 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated player profile, stats, equipped meme avatar/skin, and achievement progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document ID." },
+        "displayName": { "type": "string", "description": "Public gamer tag (1-30 chars)." },
+        "avatarId": { "type": "string", "description": "Selected meme avatar identifier." },
+        "equippedSkinId": { "type": "string", "description": "Selected skin aura/variant identifier." },
+        "highScore": { "type": "integer", "description": "Best classic run score." },
+        "bestDailyScore": { "type": "integer", "description": "Best daily challenge score." },
+        "totalRuns": { "type": "integer", "description": "Total completed runs." },
+        "totalPipes": { "type": "integer", "description": "Total gates cleared across all runs." },
+        "bestCombo": { "type": "integer", "description": "Highest consecutive center-pass or clout combo." },
+        "dailyStreak": { "type": "integer", "description": "Consecutive UTC days playing Daily Challenge." },
+        "lastDailyDate": { "type": "string", "description": "Last UTC date played in YYYY-MM-DD format." },
+        "arRunsCount": { "type": "integer", "description": "Number of runs completed in AR camera mode." },
+        "streamRunsCount": { "type": "integer", "description": "Number of runs completed with Live Creator Overlay." },
+        "unlockedSkins": { "type": "array", "description": "Bounded list (<=20) of unlocked skin IDs." },
+        "unlockedAchievements": { "type": "array", "description": "Bounded list (<=20) of unlocked achievement IDs." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "displayName", "avatarId", "equippedSkinId",
+        "highScore", "bestDailyScore", "totalRuns", "totalPipes",
+        "bestCombo", "dailyStreak", "arRunsCount", "streamRunsCount",
+        "unlockedSkins", "unlockedAchievements", "createdAt", "updatedAt"
+      ]
+    },
+    "AllTimeLeaderboardEntry": {
+      "title": "AllTimeLeaderboardEntry",
+      "description": "Public global best score entry for a single player (zero PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID matching document ID." },
+        "displayName": { "type": "string", "description": "Public gamer tag (1-30 chars)." },
+        "avatarId": { "type": "string", "description": "Avatar identifier at time of PB." },
+        "skinId": { "type": "string", "description": "Skin identifier at time of PB." },
+        "score": { "type": "integer", "description": "Best classic score (0-100000)." },
+        "bestCombo": { "type": "integer", "description": "Best combo achieved in the PB run." },
+        "visibility": { "type": "string", "enum": ["public"], "description": "Explicit visibility flag for query alignment." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "displayName", "avatarId", "skinId",
+        "score", "bestCombo", "visibility", "createdAt", "updatedAt"
+      ]
+    },
+    "DailyLeaderboardEntry": {
+      "title": "DailyLeaderboardEntry",
+      "description": "Public daily challenge score entry keyed by {userId}_{challengeDate}.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "displayName": { "type": "string", "description": "Public gamer tag (1-30 chars)." },
+        "avatarId": { "type": "string", "description": "Avatar identifier at time of run." },
+        "skinId": { "type": "string", "description": "Skin identifier at time of run." },
+        "score": { "type": "integer", "description": "Best daily score for this UTC date." },
+        "challengeDate": { "type": "string", "description": "UTC date YYYY-MM-DD." },
+        "challengeModifier": { "type": "string", "description": "Modifier ID active on that UTC date." },
+        "visibility": { "type": "string", "enum": ["public"], "description": "Explicit visibility flag for query alignment." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update." }
+      },
+      "required": [
+        "userId", "displayName", "avatarId", "skinId",
+        "score", "challengeDate", "challengeModifier",
+        "visibility", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only player profile, stats, skins, and achievements."
+    },
+    "/leaderboard_alltime/{userId}": {
+      "schema": { "$ref": "#/entities/AllTimeLeaderboardEntry" },
+      "description": "Global all-time leaderboard scoped to one document per user."
+    },
+    "/leaderboard_daily/{entryId}": {
+      "schema": { "$ref": "#/entities/DailyLeaderboardEntry" },
+      "description": "Daily challenge leaderboard scoped to {userId}_{YYYY-MM-DD}."
+    }
+  }
+}

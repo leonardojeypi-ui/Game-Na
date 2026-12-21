@@ -1,0 +1,6 @@
+{
+  "name": "Clout Flap",
+  "description": "Arcade flapper featuring meme avatars, AR camera mode, global leaderboards, daily challenges, unlockable skins, and creator live-stream overlays.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

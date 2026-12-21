@@ -1,0 +1,193 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidStringList(listVal, maxLen) {
+      return listVal is list && listVal.size() <= maxLen && (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 30 &&
+             data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 40 &&
+             data.equippedSkinId is string && data.equippedSkinId.size() >= 1 && data.equippedSkinId.size() <= 40 &&
+             data.highScore is int && data.highScore >= 0 && data.highScore <= 100000 &&
+             data.bestDailyScore is int && data.bestDailyScore >= 0 && data.bestDailyScore <= 100000 &&
+             data.totalRuns is int && data.totalRuns >= 0 && data.totalRuns <= 1000000 &&
+             data.totalPipes is int && data.totalPipes >= 0 && data.totalPipes <= 10000000 &&
+             data.bestCombo is int && data.bestCombo >= 0 && data.bestCombo <= 5000 &&
+             data.dailyStreak is int && data.dailyStreak >= 0 && data.dailyStreak <= 10000 &&
+             (!('lastDailyDate' in data) || isValidDateKey(data.lastDailyDate)) &&
+             data.arRunsCount is int && data.arRunsCount >= 0 && data.arRunsCount <= 1000000 &&
+             data.streamRunsCount is int && data.streamRunsCount >= 0 && data.streamRunsCount <= 1000000 &&
+             isValidStringList(data.unlockedSkins, 20) &&
+             isValidStringList(data.unlockedAchievements, 20) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 30 &&
+             data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 40 &&
+             data.skinId is string && data.skinId.size() >= 1 && data.skinId.size() <= 40 &&
+             data.score is int && data.score >= 0 && data.score <= 100000 &&
+             data.bestCombo is int && data.bestCombo >= 0 && data.bestCombo <= 5000 &&
+             data.visibility == 'public' &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 30 &&
+             data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 40 &&
+             data.skinId is string && data.skinId.size() >= 1 && data.skinId.size() <= 40 &&
+             data.score is int && data.score >= 0 && data.score <= 100000 &&
+             isValidDateKey(data.challengeDate) &&
+             data.challengeModifier is string && data.challengeModifier.size() >= 1 && data.challengeModifier.size() <= 40 &&
+             data.visibility == 'public' &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- /users/{userId}: Owner-only profile ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'avatarId', 'equippedSkinId',
+                         'highScore', 'bestDailyScore', 'totalRuns', 'totalPipes',
+                         'bestCombo', 'dailyStreak', 'arRunsCount', 'streamRunsCount',
+                         'unlockedSkins', 'unlockedAchievements', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'avatarId', 'equippedSkinId',
+                         'highScore', 'bestDailyScore', 'totalRuns', 'totalPipes',
+                         'bestCombo', 'dailyStreak', 'lastDailyDate', 'arRunsCount', 'streamRunsCount',
+                         'unlockedSkins', 'unlockedAchievements', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'avatarId', 'equippedSkinId',
+                         'highScore', 'bestDailyScore', 'totalRuns', 'totalPipes',
+                         'bestCombo', 'dailyStreak', 'lastDailyDate', 'arRunsCount', 'streamRunsCount',
+                         'unlockedSkins', 'unlockedAchievements', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // --- /leaderboard_alltime/{userId}: Public global PB (zero PII) ---
+    match /leaderboard_alltime/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && existing().visibility == 'public';
+      allow list: if isSignedIn() && existing().visibility == 'public';
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'avatarId', 'skinId',
+                         'score', 'bestCombo', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'avatarId', 'skinId',
+                         'score', 'bestCombo', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLeaderboardEntry(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().score >= existing().score &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'avatarId', 'skinId', 'score', 'bestCombo', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // --- /leaderboard_daily/{entryId}: Daily Challenge board keyed by {userId}_{YYYY-MM-DD} ---
+    match /leaderboard_daily/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && existing().visibility == 'public';
+      allow list: if isSignedIn() && existing().visibility == 'public';
+
+      allow create: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       incoming().userId == request.auth.uid &&
+                       entryId == request.auth.uid + '_' + incoming().challengeDate &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'avatarId', 'skinId',
+                         'score', 'challengeDate', 'challengeModifier',
+                         'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'avatarId', 'skinId',
+                         'score', 'challengeDate', 'challengeModifier',
+                         'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidDailyEntry(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       isValidDailyEntry(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().challengeDate == existing().challengeDate &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().score >= existing().score &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'avatarId', 'skinId', 'score', 'challengeModifier', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(entryId) && existing().userId == request.auth.uid;
+    }
+  }
+}
